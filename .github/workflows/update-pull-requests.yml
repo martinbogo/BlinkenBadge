@@ -1,0 +1,53 @@
+name: Update pull requests
+
+# Main only accepts branches that are up to date with it. So when one pull
+# request merges, every other one that is set to merge itself falls behind and
+# waits for someone to press "Update branch". This presses it for them.
+#
+# The update is pushed by the automation app (see advisory-fix.yml for why and
+# how it is set up): a push made with this job's own token would leave the pull
+# request's CI waiting for a person to approve it. Bringing main into a branch
+# can carry workflow file changes with it, which GitHub only lets an app push
+# when it holds the workflows permission.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-pull-requests
+  cancel-in-progress: true
+
+jobs:
+  update:
+    if: github.repository == 'martinbogo/BlinkenBadge'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Get a token for the automation app
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.AUTOMATION_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+
+      - name: Update pull requests that are set to merge themselves
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh pr list --state open --base main --json number,autoMergeRequest \
+            --jq '.[] | select(.autoMergeRequest != null) | .number' > "$RUNNER_TEMP/prs.txt"
+          while read -r pr; do
+            # A branch with conflicts cannot be updated. That one needs its
+            # author, so say so and carry on with the rest.
+            gh pr update-branch "$pr" \
+              || echo "::warning::Could not update pull request #$pr. It may have conflicts with main."
+          done < "$RUNNER_TEMP/prs.txt"

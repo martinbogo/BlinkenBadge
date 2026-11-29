@@ -8,6 +8,12 @@ name: Dependabot auto-merge
 # ("update-type: version-update:semver-minor"), which is all that
 # dependabot/fetch-metadata would read. Reading it directly keeps that action
 # off this repository's list of allowed actions.
+#
+# Auto-merge is switched on as the automation app (see advisory-fix.yml), not
+# with this job's own token. GitHub records the merge as made by whoever
+# switched it on, and a merge made by a workflow token starts no workflows:
+# main would get no Checks run for it, and update-pull-requests.yml would not
+# bring the remaining pull requests up to date.
 
 on: pull_request
 
@@ -19,13 +25,19 @@ jobs:
     if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'martinbogo/BlinkenBadge'
     runs-on: ubuntu-22.04
     timeout-minutes: 5
-    permissions:
-      contents: write
-      pull-requests: write
     steps:
+      - name: Get a token for the automation app
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.AUTOMATION_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - env:
           PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
           set -euo pipefail
           messages=$(gh pr view "$PR_URL" --json commits --jq '.commits[].messageBody')
