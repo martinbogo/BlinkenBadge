@@ -14,9 +14,10 @@ name: Advisory fix
 # pull request's required checks, so with the workflow token the fix would sit
 # unmerged. The app is installed on this repository alone, with write access
 # to contents, pull requests and workflows (the last for
-# update-pull-requests.yml). Its client ID is the repository variable
-# AUTOMATION_APP_CLIENT_ID and its private key is the secret
-# AUTOMATION_APP_PRIVATE_KEY.
+# update-pull-requests.yml). Its client ID and private key are the secrets
+# AUTOMATION_APP_CLIENT_ID and AUTOMATION_APP_PRIVATE_KEY, stored twice: as
+# Actions secrets, and as Dependabot secrets, which are the only ones a run
+# started by Dependabot can read (dependabot-auto-merge.yml needs them).
 #
 # An advisory with no fixed version (an unmaintained crate, say) cannot be
 # fixed this way. The job then fails and lists what is left, and the change
@@ -137,7 +138,7 @@ jobs:
         if: steps.fix.outputs.changed == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.AUTOMATION_APP_CLIENT_ID }}
+          client-id: ${{ secrets.AUTOMATION_APP_CLIENT_ID }}
           private-key: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
