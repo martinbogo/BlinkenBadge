@@ -8,6 +8,16 @@ name: Advisory fix
 # picks up RustSec advisories late or not at all, and its version updates never
 # touch transitive Cargo dependencies, which is where most advisories land.
 #
+# The pull request is opened by a GitHub App, not by this job's own token.
+# GitHub holds CI on a pull request that a workflow token opens until a person
+# approves it, and checks from a manually started run do not count toward a
+# pull request's required checks, so with the workflow token the fix would sit
+# unmerged. The app is installed on this repository alone, with write access
+# to contents, pull requests and workflows (the last for
+# update-pull-requests.yml). Its client ID is the repository variable
+# AUTOMATION_APP_CLIENT_ID and its private key is the secret
+# AUTOMATION_APP_PRIVATE_KEY.
+#
 # An advisory with no fixed version (an unmaintained crate, say) cannot be
 # fixed this way. The job then fails and lists what is left, and the change
 # needs a person: replacing the crate, or a dated exception in deny.toml.
@@ -23,6 +33,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      update:
+        description: Crate to update even without an advisory, to test the path from fix to merge
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -33,18 +48,13 @@ concurrency:
 
 jobs:
   fix:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'failure'
+    if: >-
+      github.repository == 'martinbogo/BlinkenBadge' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'failure')
     runs-on: ubuntu-22.04
     timeout-minutes: 20
-    permissions:
-      contents: write
-      pull-requests: write
-      # Pull requests opened with this job's token do not start other
-      # workflows, so the required checks are started by hand on the branch.
-      actions: write
     env:
       BRANCH: automation/advisory-fix
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,9 +74,12 @@ jobs:
 
       - name: Update packages with fixed advisories
         id: fix
+        env:
+          UPDATE: ${{ inputs.update }}
         run: |
           set -euo pipefail
           fixed=()
+          title="Update packages with security advisories"
 
           cd BlinkenBadge
           if ! npm audit --audit-level=low > /dev/null; then
@@ -87,10 +100,25 @@ jobs:
             done < "$RUNNER_TEMP/crates.txt"
           fi
 
-          if [ ${#fixed[@]} -eq 0 ]; then
-            echo "No advisories."
+          if [ -n "$UPDATE" ]; then
+            if ! [[ "$UPDATE" =~ ^[A-Za-z0-9_-]+(@[0-9A-Za-z.+-]+)?$ ]]; then
+              echo "::error::Not a crate name: $UPDATE"
+              exit 1
+            fi
+            cargo update --package "$UPDATE"
+            if [ ${#fixed[@]} -eq 0 ]; then
+              title="Update $UPDATE"
+            fi
+            fixed+=("$UPDATE (requested by hand)")
+          fi
+
+          cd "$GITHUB_WORKSPACE"
+          if git diff --quiet; then
+            echo "Nothing to update."
           else
             printf -- '- %s\n' "${fixed[@]}" > "$RUNNER_TEMP/fixed.md"
+            echo "$title" > "$RUNNER_TEMP/title.txt"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Confirm the audit passes
@@ -104,41 +132,61 @@ jobs:
           fi
           exit $status
 
+      - name: Get a token for the automation app
+        id: app
+        if: steps.fix.outputs.changed == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.AUTOMATION_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Open the fix and merge it once CI passes
+        if: steps.fix.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
         run: |
           set -euo pipefail
-          if git diff --quiet; then
-            exit 0
-          fi
+          title=$(cat "$RUNNER_TEMP/title.txt")
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bot="${APP_SLUG}[bot]"
+          git config user.name "$bot"
+          git config user.email "$(gh api "/users/$bot" --jq .id)+$bot@users.noreply.github.com"
           git switch -c "$BRANCH"
           {
-            echo "Update packages with security advisories"
+            echo "$title"
             echo
             cat "$RUNNER_TEMP/fixed.md"
           } > "$RUNNER_TEMP/message.txt"
           git commit --all --file "$RUNNER_TEMP/message.txt"
 
-          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
-          echo "::add-mask::$auth"
-          git -c http.extraheader="AUTHORIZATION: basic $auth" \
-            push --force origin "HEAD:refs/heads/$BRANCH"
+          # Leave the branch alone when it already holds this exact change on
+          # top of the current main, so its finished checks stay valid.
+          current=false
+          if git fetch --depth=2 origin "$BRANCH" 2> /dev/null \
+            && [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$(git rev-parse 'HEAD^{tree}')" ] \
+            && [ "$(git rev-parse FETCH_HEAD^)" = "$(git rev-parse HEAD^)" ]; then
+            current=true
+          fi
+          if [ "$current" = false ]; then
+            auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+            echo "::add-mask::$auth"
+            git -c http.extraheader="AUTHORIZATION: basic $auth" \
+              push --force origin "HEAD:refs/heads/$BRANCH"
+          fi
 
           if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
             {
-              echo "The dependency audit found advisories with fixed versions. This updates the affected packages to the newest compatible release:"
+              echo "This updates the following packages to the newest compatible release:"
               echo
               cat "$RUNNER_TEMP/fixed.md"
               echo
               echo "Opened by the Advisory fix workflow. It merges itself once the required checks pass."
             } > "$RUNNER_TEMP/body.md"
             gh pr create --base main --head "$BRANCH" \
-              --title "Update packages with security advisories" \
-              --body-file "$RUNNER_TEMP/body.md"
+              --title "$title" --body-file "$RUNNER_TEMP/body.md"
           fi
 
-          gh workflow run checks.yml --ref "$BRANCH"
-          gh workflow run security.yml --ref "$BRANCH"
           gh pr merge "$BRANCH" --auto --squash --delete-branch
