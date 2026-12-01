@@ -126,6 +126,22 @@ On October 30, 2026, Google internal testing included the owner and a hackerspac
 | Ratings | ESRB Everyone, PEGI 3; regional ratings generated through IARC |
 | Declarations | No ads, advertising ID, data collection, or data sharing; intended audience 13 and older |
 
+On November 30, 2026, the App Store Connect listing for version 1.0.50 was filled in apart from screenshots and review notes:
+
+| App Store Connect | Setting |
+|---|---|
+| Subtitle | Pixel art for LED name badges |
+| Category | Graphics & Design |
+| Privacy Policy URL | <https://martinbogo.github.io/BlinkenBadge/privacy.html> |
+| App Privacy | Data Not Collected (published) |
+| Age rating | 4+; every questionnaire answer None or No |
+| Content rights | Does not use third-party content |
+| Availability | All 175 countries or regions, on release; new territories automatic |
+| China mainland | AI-generated content services: No; Security Assessment: No |
+| App Review contact | Set |
+
+Still needed before submitting: a build of the current version (build 1 is 1.0.50 and expires around January 26, 2027; rename the App Store version to match), iPhone 6.9-inch and 13-inch iPad screenshots (the app targets both), review notes, and a demo video of a physical badge pairing and receiving artwork, which App Review asked for on Badge Studio.
+
 For the closed beta, join the group with the same Google Account used for Google Play, then opt in using the Play link after launch. Internal testers must leave the internal test before joining the closed test. Internal testing is free; the paid closed test uses the US$1.99 price and regional equivalents. This account requires at least 12 opted-in closed testers for 14 continuous days before applying for production access. See [Google testing guidance](https://support.google.com/googleplay/android-developer/answer/9845334) and [production access requirements](https://support.google.com/googleplay/android-developer/answer/14151465).
 
 Store assets and capture details are in [store-assets/README.md](store-assets/README.md). The generated feature graphic was declared as created or edited using AI. The screenshots are unaltered captures of the shared mobile interface.
