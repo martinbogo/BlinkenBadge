@@ -263,6 +263,7 @@ async fn ble_scan(_app: AppHandle, timeout_ms: Option<u64>) -> Result<Vec<ble::B
 /// this one URL and nothing else. The opener plugin would have done the same
 /// with an allow-list, but brought in zbus, whose helper crates are flagged
 /// unmaintained; `open` hands the URL to the OS (xdg-open on Linux).
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 const SUPPORT_URL: &str = "https://ko-fi.com/martinbogo";
 
 #[tauri::command]
