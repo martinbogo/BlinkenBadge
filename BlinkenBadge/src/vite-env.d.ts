@@ -16,3 +16,6 @@
 /// <reference types="w3c-web-hid" />
 /// <reference types="web-bluetooth" />
 /// <reference types="wicg-file-system-access" />
+
+/** Whether this build shows the Ko-fi link. Set in vite.config.ts. */
+declare const __SUPPORT_LINK__: boolean;

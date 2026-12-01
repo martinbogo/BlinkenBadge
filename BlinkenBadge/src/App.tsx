@@ -1594,20 +1594,22 @@ export default function App() {
         onBrightness={(b) => commit({ ...project, brightness: b })}
       />
 
-      <footer className="app-footer">
-        <a
-          className="support-link"
-          href={SUPPORT_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => {
-            e.preventDefault();
-            void platform.openSupport();
-          }}
-        >
-          Support BlinkenBadge on Ko-fi
-        </a>
-      </footer>
+      {__SUPPORT_LINK__ && (
+        <footer className="app-footer">
+          <a
+            className="support-link"
+            href={SUPPORT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => {
+              e.preventDefault();
+              void platform.openSupport();
+            }}
+          >
+            Support BlinkenBadge on Ko-fi
+          </a>
+        </footer>
+      )}
 
       {ask?.kind === "unsaved" && (
         <Modal

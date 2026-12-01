@@ -68,7 +68,6 @@ import SendWorkspace from "./SendWorkspace";
 import PrivacyNotice from "./PrivacyNotice";
 import { THEME_CHOICES, THEME_LABELS, useTheme } from "../theme";
 import { SUPPORT_URL } from "../support";
-import { nativeMobile } from "./host";
 import "../App.css";
 import "./mobile.css";
 
@@ -1552,8 +1551,8 @@ export default function MobileApp() {
                 <button onClick={() => setPanel("color")}>LED Color</button>
                 <button onClick={() => setPanel("theme")}>Theme</button>
                 <button onClick={() => setPanel("privacy")}>Privacy</button>
-                {/* The web only: the store builds may not link out for tips. */}
-                {!nativeMobile && (
+                {/* The web only: the store builds leave the link out. */}
+                {__SUPPORT_LINK__ && (
                   <a
                     className="mobile-support"
                     href={SUPPORT_URL}

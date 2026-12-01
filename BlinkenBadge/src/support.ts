@@ -17,7 +17,9 @@
  *
  * Desktop and web only. The iOS and Android builds leave it out: both stores
  * treat a tip to the developer as a purchase that has to go through their own
- * billing, and an outside link for one is a rejection.
+ * billing, and an outside link for one is a rejection. Every use sits behind
+ * __SUPPORT_LINK__, which is false in those builds, so neither the link nor
+ * this address is compiled into them.
  *
  * The desktop opens it with the open_support command, which has the same
  * address built in and takes no argument, so the page cannot open anything

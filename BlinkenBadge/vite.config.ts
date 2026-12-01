@@ -13,6 +13,12 @@ const target = process.env.BADGE_TARGET === "web" ? "web" : "tauri";
 export default defineConfig(async () => ({
   define: {
     __BADGE_HOST__: JSON.stringify(process.env.TAURI_ENV_PLATFORM ?? "desktop"),
+    // False in the iOS and Android builds, so the minifier drops the Ko-fi
+    // link and its address from them entirely: the stores treat a tip as a
+    // purchase that must use their own billing.
+    __SUPPORT_LINK__: JSON.stringify(
+      !["ios", "android"].includes(process.env.TAURI_ENV_PLATFORM ?? ""),
+    ),
   },
   build: { target: ["safari15", "chrome111"] },
   // Relative, so the browser build works from a subdirectory. Vite's default
