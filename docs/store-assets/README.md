@@ -15,3 +15,14 @@ The listing icon is `docs/brand/blinkenbadge-icon-512.png`, 512 x 512, the same 
 The feature graphic was declared as created or edited using AI in Play Console. Screenshots and the existing icon were not labeled as generated assets.
 
 Keep screenshots aligned with the shipped interface. Do not include tester contact details or private console screenshots in this directory.
+
+## iOS App Store screenshots
+
+Captured December 2, 2026 for the 1.0.53 App Store listing, in the iOS Simulator with dark appearance, a 9:41 status bar, and the `jellyfish.badge` demo project. They come from a build with the full-height web view fix, so they match 1.0.53 build 3 and later. Alpha was removed (RGB) because App Store Connect rejects transparent screenshots.
+
+| Folder | Device | Size | Files |
+|---|---|---|---|
+| `ios/iphone-6.9/` | iPhone 17 Pro Max | 1320 x 2868 | slots, animation, preview, send, fonts |
+| `ios/ipad-13/` | iPad Pro 13-inch (M5) | 2064 x 2752 | editor, animation, preview, fonts |
+
+The iPad set leaves out the Send view because its footer Send to Badge button currently renders dark text on a dark background.

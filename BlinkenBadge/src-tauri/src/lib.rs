@@ -359,11 +359,40 @@ async fn send_to_badge(
 
 static DEVICE_OPERATION: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
+/// Stop the web view's scroll view from insetting its content for the safe areas.
+///
+/// By default iOS insets it by the status bar and home indicator, and WebKit
+/// then reports a visual viewport that much shorter than the screen. The app
+/// sizes itself to that viewport, so a band the height of both insets was left
+/// empty at the bottom. The page already pads for the safe areas itself
+/// (`viewport-fit=cover` and `env(safe-area-inset-*)`).
+#[cfg(target_os = "ios")]
+fn full_height_webview(app: &tauri::App) -> tauri::Result<()> {
+    use objc2::{msg_send, runtime::AnyObject};
+    use tauri::Manager;
+    let Some(window) = app.get_webview_window("main") else {
+        return Ok(());
+    };
+    window.with_webview(|webview| unsafe {
+        let view = webview.inner() as *mut AnyObject;
+        if view.is_null() {
+            return;
+        }
+        let scroll: *mut AnyObject = msg_send![&*view, scrollView];
+        if !scroll.is_null() {
+            // UIScrollViewContentInsetAdjustmentNever
+            let _: () = msg_send![&*scroll, setContentInsetAdjustmentBehavior: 2isize];
+        }
+    })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default()
         .manage(file_access::FileAccess::default())
         .setup(|_app| {
+            #[cfg(target_os = "ios")]
+            full_height_webview(_app)?;
             #[cfg(desktop)]
             {
                 usb::watch(_app.handle().clone());
