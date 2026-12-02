@@ -32,6 +32,9 @@ uuid = "1"
 base64 = "0.23"
 tempfile = "3"
 
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.6"
+
 [target.'cfg(not(target_os = "android"))'.dependencies]
 btleplug = "0.13"
 
