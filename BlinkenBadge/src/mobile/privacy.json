@@ -7,7 +7,8 @@
     },
     {
       "title": "Bluetooth",
-      "text": "Bluetooth access finds nearby compatible badges and sends artwork to the badge you select. On Android 7 through 11, the operating system also requires location permission for Bluetooth discovery. BlinkenBadge does not use this permission to track your location."
+      "text": "Bluetooth access finds nearby compatible badges and sends artwork to the badge you select. On Android 7 through 11, the operating system also requires location permission for Bluetooth discovery. BlinkenBadge does not use this permission to track your location.",
+      "ios": "Bluetooth access finds nearby compatible badges and sends artwork to the badge you select."
     },
     {
       "title": "Files",
@@ -15,7 +16,8 @@
     },
     {
       "title": "Tracking",
-      "text": "BlinkenBadge includes no advertising, analytics, or tracking services. Apple and Google may provide platform diagnostics and beta-testing feedback under their own policies and your device settings."
+      "text": "BlinkenBadge includes no advertising, analytics, or tracking services. Apple and Google may provide platform diagnostics and beta-testing feedback under their own policies and your device settings.",
+      "ios": "BlinkenBadge includes no advertising, analytics, or tracking services. Apple may provide platform diagnostics and beta-testing feedback under its own policies and your device settings."
     },
     {
       "title": "Retention",
