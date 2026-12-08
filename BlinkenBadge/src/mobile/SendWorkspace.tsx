@@ -6,6 +6,7 @@ import {
   type Brightness,
   type Project,
 } from "../types";
+import { iosHost } from "./host";
 import { MiniBadge } from "./MobilePreview";
 
 interface Props {
@@ -77,12 +78,11 @@ export default function SendWorkspace(p: Props) {
           <details className="mobile-help">
             <summary>Connection Help</summary>
             <ul>
+              <li>Turn on Bluetooth and keep the badge nearby.</li>
               <li>
-                Turn on Bluetooth on your phone and keep the badge nearby.
-              </li>
-              <li>
-                Allow Bluetooth or Nearby Devices access when asked. Older
-                Android versions also require Location access for scanning.
+                {iosHost
+                  ? "Allow Bluetooth access when asked."
+                  : "Allow Bluetooth or Nearby Devices access when asked. Older Android versions also require Location access for scanning."}
               </li>
               <li>
                 If access was denied, enable it in this app’s system settings,
