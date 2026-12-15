@@ -207,6 +207,10 @@ export default function MobileApp() {
         "--mobile-height",
         `${height}px`,
       );
+      root.current?.style.setProperty(
+        "--mobile-top",
+        `${window.visualViewport?.offsetTop ?? 0}px`,
+      );
       // The software keyboard changes height without changing the editor's width.
       setRoomForSymbols((root.current?.clientWidth || window.innerWidth) >= 1080);
     };
@@ -214,6 +218,7 @@ export default function MobileApp() {
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
     if (root.current) observer?.observe(root.current);
     window.visualViewport?.addEventListener("resize", resize);
+    window.visualViewport?.addEventListener("scroll", resize);
     window.addEventListener("resize", resize);
     const back = () => {
       if (
@@ -250,6 +255,7 @@ export default function MobileApp() {
     window.addEventListener("popstate", back);
     return () => {
       window.visualViewport?.removeEventListener("resize", resize);
+      window.visualViewport?.removeEventListener("scroll", resize);
       window.removeEventListener("resize", resize);
       window.removeEventListener("popstate", back);
       observer?.disconnect();
