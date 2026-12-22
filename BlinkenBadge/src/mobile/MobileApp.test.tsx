@@ -89,6 +89,25 @@ const open = async () => {
 };
 
 describe("mobile editing flows", () => {
+  it("follows the visible area when the keyboard slides it down the page", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const viewport = Object.assign(new EventTarget(), {
+      height: 500,
+      offsetTop: 0,
+    });
+    vi.stubGlobal("visualViewport", viewport);
+    await open();
+    const app = document.querySelector<HTMLElement>(".mobile-app")!;
+    expect(app.style.getPropertyValue("--mobile-height")).toBe("500px");
+    expect(app.style.getPropertyValue("--mobile-top")).toBe("0px");
+    viewport.height = 320;
+    viewport.offsetTop = 180;
+    act(() => {
+      viewport.dispatchEvent(new Event("scroll"));
+    });
+    expect(app.style.getPropertyValue("--mobile-height")).toBe("320px");
+    expect(app.style.getPropertyValue("--mobile-top")).toBe("180px");
+  });
   it("inserts several symbols at the caret in the compact sheet and undoes the last one", async () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     const user = userEvent.setup();
@@ -550,6 +569,10 @@ describe("mobile desktop feature parity", () => {
     await user.click(screen.getByText("Connection Help"));
     expect(
       screen.getByText(/PIN-protected transfers are not supported/),
+    ).toBeTruthy();
+    // Outside the App Store build, the help still covers Android's permissions.
+    expect(
+      screen.getByText(/Older Android versions also require Location access/),
     ).toBeTruthy();
     expect(
       (
