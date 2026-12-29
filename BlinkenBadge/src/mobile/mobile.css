@@ -36,6 +36,10 @@ html.mobile-layout #root {
     "Segoe UI",
     sans-serif;
   position: relative;
+  /* With the keyboard up, iOS slides the visible area down the page to reach
+     the focused field. Follow it, or the app is left partly above the screen
+     with a gap over the keyboard. */
+  top: var(--mobile-top, 0px);
   isolation: isolate;
   overflow: hidden;
   -webkit-text-size-adjust: 100%;
@@ -238,6 +242,12 @@ html.mobile-layout #root {
   color: var(--mobile-on-accent);
   font-weight: 600;
   border-color: transparent;
+}
+/* The desktop stylesheet's button:hover rule outranks the one above and swaps
+   the accent fill for a panel colour, which leaves the label unreadable. A
+   touch screen keeps :hover on the last button tapped, so it sticks. */
+.mobile-app .mobile-primary:hover:not(:disabled) {
+  background: var(--mobile-accent);
 }
 .mobile-footer .mobile-primary {
   flex: 1;
